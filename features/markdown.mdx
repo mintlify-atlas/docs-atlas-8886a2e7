@@ -1,0 +1,84 @@
+---
+title: "Markdown rendering, dashboard, and todo-comments"
+description: "saburou-nvim renders Markdown live in the buffer via render-markdown.nvim, shows a startup dashboard with snacks.nvim, and highlights todo-comment keywords project-wide."
+---
+
+saburou-nvim includes live Markdown rendering powered by `render-markdown.nvim`. When you open a Markdown file, the plugin renders headings, code blocks, and other elements directly in the buffer — no preview window needed. You can toggle rendering on and off at any time, and the plugin is fully integrated with the Moonfly theme.
+
+## render-markdown.nvim
+
+`render-markdown.nvim` is active by default and loads immediately on startup (`lazy = false`). It renders Markdown syntax visually in the buffer, replacing raw syntax with styled output.
+
+**Supported file types:**
+
+| File type | Extension |
+|---|---|
+| Markdown | `.md` |
+| Quarto | `.qmd` |
+| MDX | `.mdx` |
+
+**Toggle rendering:**
+
+```vim
+<leader>mr
+```
+
+This maps to `:RenderMarkdown toggle` and lets you switch between rendered and raw Markdown views without leaving the buffer.
+
+<Tip>
+  The Moonfly theme integration applies custom highlight groups to render-markdown automatically when you call `sabunv.moonfly.apply()` or toggle the theme style.
+</Tip>
+
+## Startup dashboard (snacks.nvim)
+
+`snacks.nvim` provides the startup dashboard shown when you open Neovim without a file. The dashboard includes quick-access keys for common actions:
+
+| Key | Action |
+|---|---|
+| `n` | New file |
+| `w` | Open Workspaces picker |
+| `f` | Find file |
+| `r` | Recent files |
+| `t` | Find text (live grep) |
+| `c` | Browse config directory |
+| `g` | Open GitHub repository |
+| `q` | Quit |
+
+Beyond the dashboard, snacks.nvim also provides: big file handling, indent guides, scope highlighting, smooth scroll, and word highlighting.
+
+## todo-comments.nvim
+
+`todo-comments.nvim` highlights special comment keywords throughout your code and lets you navigate them with Telescope.
+
+**Open todo list in Telescope:**
+
+```vim
+<leader>ft
+```
+
+This runs `:TodoTelescope` (falling back to `:TodoQuickFix` if Telescope is unavailable).
+
+**Supported keywords** (with their icons and color groups):
+
+| Keyword | Aliases | Color |
+|---|---|---|
+| `TODO` | — | info (green) |
+| `NOTE` | — | info (green) |
+| `FIX` | `FIXME`, `BUG`, `ISSUE` | error (red) |
+| `WARN` | `WARNING`, `XXX` | warning (yellow) |
+| `HACK` | — | warning (yellow) |
+| `PERF` | `OPTIM`, `OPTIMIZE` | warning (yellow) |
+| `DEPRECATED` | `OLD`, `OBSOLETE`, `REMOVE` | warning (yellow) |
+| `REFACTOR` | `CLEANUP`, `REWRITE` | warning (yellow) |
+| `ERROR` | — | error (red) |
+| `REVIEW` | `QUESTION`, `DISCUSS`, `VERIFY` | hint (purple) |
+| `FUTURE` | `NEXT`, `ROADMAP`, `UPCOMING` | hint (purple) |
+| `SECURITY` | `VULN`, `AUTH`, `SECRET` | error (red) |
+| `DOCS` | `README`, `GUIDE` | comment (gray) |
+| `DONE` | `COMPLETED`, `FINISHED`, `OK` | comment (gray) |
+
+Keywords are highlighted in the sign column and inline. The search backend uses `ripgrep` when available.
+
+<Note>
+  `todo-comments.nvim` highlights keywords in all file types by default (`comments_only = false`). This means keywords are matched anywhere in a file, not just inside code comments.
+</Note>

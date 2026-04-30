@@ -1,0 +1,153 @@
+---
+title: "Git integration: gitsigns, git-blame, and conflicts"
+description: "saburou-nvim bundles gitsigns for diff markers in the gutter, git-blame for inline annotations, and git-conflict for keyboard-driven merge conflict resolution."
+---
+
+saburou-nvim provides three focused Git plugins that each handle a distinct part of the Git workflow, plus Telescope integration for browsing commits. gitsigns.nvim shows live diff markers in the sign column, git-blame.nvim renders inline authorship annotations on demand, and git-conflict.nvim adds keymaps for resolving merge conflicts without leaving the editor.
+
+<CardGroup cols={2}>
+  <Card title="gitsigns.nvim" icon="git-branch">
+    Diff markers in the gutter showing added, changed, and deleted lines. Supports staged and unstaged hunks independently.
+  </Card>
+  <Card title="git-blame.nvim" icon="user">
+    Inline virtual-text blame annotation for the current line. Toggled on demand; disabled by default.
+  </Card>
+  <Card title="git-conflict.nvim" icon="git-merge">
+    Keymaps for accepting ours, theirs, both, or none when merge conflicts are present in the buffer.
+  </Card>
+  <Card title="Telescope Git" icon="search">
+    Browse the full commit log with `<leader>gC` via Telescope's `git_commits` picker.
+  </Card>
+</CardGroup>
+
+## gitsigns.nvim
+
+`lzy/l_gitsigns.lua` configures the sign column markers for every hunk type. Both unstaged and staged changes get their own distinct sign characters:
+
+```lua
+signs = {
+  add          = { text = "┃" },
+  change       = { text = "┃" },
+  delete       = { text = "󰍵" },
+  topdelete    = { text = "‾" },
+  changedelete = { text = "󱕖" },
+  untracked    = { text = "┆" },
+},
+signs_staged = {
+  add          = { text = "┃" },
+  change       = { text = "┃" },
+  delete       = { text = "_" },
+  topdelete    = { text = "‾" },
+  changedelete = { text = "~" },
+  untracked    = { text = "┆" },
+},
+```
+
+### Key settings
+
+| Option | Value | Description |
+|---|---|---|
+| `signs_staged_enable` | `true` | Show a separate set of signs for staged hunks |
+| `signcolumn` | `true` | Display signs in the sign column |
+| `numhl` | `false` | Do not highlight line numbers |
+| `linehl` | `false` | Do not highlight the full line |
+| `word_diff` | `false` | Do not show word-level diffs |
+| `auto_attach` | `true` | Attach to buffers automatically |
+| `attach_to_untracked` | `false` | Do not show signs for untracked files |
+| `current_line_blame` | `false` | Inline blame is off by default |
+| `update_debounce` | `100` | Milliseconds before updating signs after a change |
+| `max_file_length` | `40000` | Disable gitsigns for files longer than 40 000 lines |
+
+### Current-line blame (built into gitsigns)
+
+gitsigns has its own current-line blame feature (separate from git-blame.nvim). It is off by default but can be toggled with `:Gitsigns toggle_current_line_blame`. When enabled, it renders in this format:
+
+```lua
+current_line_blame_formatter = "<author>, <author_time:%R> - <summary>",
+```
+
+### Toggle commands
+
+gitsigns exposes several `:Gitsigns toggle_*` commands to flip individual features at runtime:
+
+| Command | Toggles |
+|---|---|
+| `:Gitsigns toggle_signs` | Sign column markers |
+| `:Gitsigns toggle_numhl` | Line number highlighting |
+| `:Gitsigns toggle_linehl` | Full-line highlighting |
+| `:Gitsigns toggle_word_diff` | Word-level diff overlay |
+| `:Gitsigns toggle_current_line_blame` | Inline blame on the current line |
+
+## git-blame.nvim
+
+`lzy/l_git-blame.lua` configures git-blame.nvim for on-demand authorship annotations. The plugin is **disabled on startup** and must be toggled explicitly.
+
+### Configuration
+
+```lua
+M.opts = {
+  enabled = false,
+  message_template = " <summary> • <date> • <author> • <<sha>>",
+  date_format = "%m-%d-%Y %H:%M:%S",
+  virtual_text_column = 1,
+}
+```
+
+| Option | Value | Description |
+|---|---|---|
+| `enabled` | `false` | Off by default; toggled with `<leader>gb` |
+| `message_template` | `" <summary> • <date> • <author> • <<sha>>"` | Format of the blame annotation |
+| `date_format` | `"%m-%d-%Y %H:%M:%S"` | Date formatting in annotations |
+| `virtual_text_column` | `1` | Starting column for the virtual text |
+
+### Keymap
+
+| Keymap | Action |
+|---|---|
+| `<leader>gb` | Toggle git-blame annotations on/off |
+
+<Tip>
+  Use `<leader>gb` to quickly check who last touched a line without having to run `git blame` in the terminal. Toggle it off again just as quickly to keep the buffer clean.
+</Tip>
+
+## git-conflict.nvim
+
+`lzy/l_git-conflict.lua` handles merge conflicts. Default mappings are disabled so saburou-nvim can register them under the `<leader>gc*` namespace. LSP diagnostics inside conflict blocks are also suppressed to avoid noise:
+
+```lua
+M.opts = {
+  default_mappings = false,
+  disable_diagnostics = true,
+}
+```
+
+### Conflict resolution keymaps
+
+| Keymap | Action |
+|---|---|
+| `<leader>gco` | Accept **ours** (current branch) |
+| `<leader>gct` | Accept **theirs** (incoming branch) |
+| `<leader>gcb` | Accept **both** changes |
+| `<leader>gc0` | Accept **none** (remove conflict markers entirely) |
+| `<leader>gcp` | Jump to the **previous** conflict in the file |
+| `<leader>gcn` | Jump to the **next** conflict in the file |
+
+<Warning>
+  `disable_diagnostics = true` suppresses LSP diagnostics inside conflict marker blocks. This is intentional — conflict markers produce spurious syntax errors that would obscure the actual diagnostic signal.
+</Warning>
+
+## Telescope Git integration
+
+From `lua/user/cfg.lua`, a single Telescope keymap is set up for browsing the Git commit log:
+
+```lua
+map("n", "<leader>gC", "<cmd>Telescope git_commits<CR>", { desc = "Git commits" })
+```
+
+| Keymap | Action |
+|---|---|
+| `<leader>gC` | Open Telescope `git_commits` picker |
+
+<Note>
+  Additional Telescope Git pickers (`git_branches`, `git_status`, `git_stash`) are available via `:Telescope git_*` even without dedicated keymaps.
+</Note>

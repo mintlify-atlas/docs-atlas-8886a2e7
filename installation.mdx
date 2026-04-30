@@ -1,0 +1,236 @@
+---
+title: "How to install saburou-nvim on Linux, macOS, or Windows"
+description: "Clone and set up saburou-nvim as your Neovim configuration, covering both the default install path and isolated installs using NVIM_APPNAME."
+---
+
+saburou-nvim is installed by cloning the repository into a Neovim configuration directory. You can install it as your default configuration under `~/.config/nvim`, or keep it isolated in a separate directory using `NVIM_APPNAME` — which lets it coexist with any existing Neovim setup you already have.
+
+## Installation approaches
+
+**Default install** places the configuration at `~/.config/nvim`, the standard path Neovim reads on every launch. Choose this if saburou-nvim will be your only Neovim configuration.
+
+**Isolated install** places the configuration at a custom path such as `~/.config/nvim12` and uses the `NVIM_APPNAME` environment variable to tell Neovim which directory to load. Choose this if you want to run saburou-nvim alongside an existing configuration, or if you prefer to pin a specific Neovim binary to this configuration.
+
+<Note>
+  The isolated install is the recommended approach. It keeps plugins, cache, and state completely separate from any other Neovim configuration you may already have.
+</Note>
+
+## Default install
+
+<Steps>
+  <Step title="Remove any existing configuration">
+    If you have a previous Neovim configuration at `~/.config/nvim` that you want to replace, back it up or remove it first.
+
+    <Warning>
+      This permanently deletes your existing Neovim configuration directory and all data and state associated with it. Back up anything you want to keep before running these commands.
+    </Warning>
+
+    ```bash
+    rm -rf ~/.config/nvim
+    rm -rf ~/.local/share/nvim ~/.local/state/nvim
+    ```
+  </Step>
+  <Step title="Clone the repository">
+    Clone saburou-nvim into the default Neovim configuration path:
+
+    ```bash
+    git clone https://github.com/heizeisaburou/saburou-nvim ~/.config/nvim
+    ```
+  </Step>
+  <Step title="Launch Neovim">
+    Open Neovim normally:
+
+    ```bash
+    nvim
+    ```
+
+    `lazy.nvim` will bootstrap itself and install all configured plugins on this first launch. See [First launch](/first-launch) for what to do next.
+  </Step>
+</Steps>
+
+## Isolated install
+
+The isolated install uses `NVIM_APPNAME` to give saburou-nvim its own configuration, data, state, and cache directories. The example below uses `nvim12` as the app name — you can choose any name you like.
+
+<Steps>
+  <Step title="Install a pinned Neovim binary (recommended)">
+    The recommended approach is to install Neovim 0.12+ with a fixed binary name (for example `nvim12`) so that system updates cannot change the version used by this configuration.
+
+    <Tabs>
+      <Tab title="Linux">
+        Download or compile the Neovim version you want, then copy it to `/usr/local/bin` with a fixed name:
+
+        ```bash
+        sudo cp nvim /usr/local/bin/nvim12
+        sudo chmod +x /usr/local/bin/nvim12
+        ```
+
+        If you are using an AppImage:
+
+        ```bash
+        sudo cp nvim.appimage /usr/local/bin/nvim12
+        sudo chmod +x /usr/local/bin/nvim12
+        ```
+
+        Verify the version:
+
+        ```bash
+        nvim12 --version
+        ```
+      </Tab>
+      <Tab title="macOS">
+        Copy your Neovim binary to `/usr/local/bin` (or `/opt/homebrew/bin` on Apple Silicon):
+
+        ```bash
+        sudo cp nvim /usr/local/bin/nvim12
+        sudo chmod +x /usr/local/bin/nvim12
+        ```
+
+        On Apple Silicon with Homebrew's prefix:
+
+        ```bash
+        cp nvim /opt/homebrew/bin/nvim12
+        chmod +x /opt/homebrew/bin/nvim12
+        ```
+
+        Verify the version:
+
+        ```bash
+        nvim12 --version
+        ```
+      </Tab>
+      <Tab title="Windows">
+        Place a specific Neovim build in a fixed folder, for example:
+
+        ```text
+        C:\Tools\nvim12\bin\nvim.exe
+        ```
+
+        Add that folder to your `PATH`:
+
+        ```text
+        C:\Tools\nvim12\bin
+        ```
+
+        To get a `nvim12` command, create a `nvim12.cmd` file in any folder already on your `PATH`:
+
+        ```cmd
+        @echo off
+        C:\Tools\nvim12\bin\nvim.exe %*
+        ```
+
+        You can then launch this version with:
+
+        ```cmd
+        nvim12
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+  <Step title="Remove any existing data for the same NVIM_APPNAME">
+    If you previously had a different Neovim configuration using the same `NVIM_APPNAME` (here `nvim12`), clean up its leftover data before cloning.
+
+    <Warning>
+      These commands permanently delete entire directories. Make sure the `NVIM_APPNAME` value is correct and that you have no unsaved sessions, undo history, or other data you want to keep.
+    </Warning>
+
+    Remove plugin data and state:
+
+    ```bash
+    rm -rf ~/.local/share/nvim12 ~/.local/state/nvim12
+    ```
+
+    Remove the existing configuration directory:
+
+    ```bash
+    rm -rf ~/.config/nvim12
+    ```
+  </Step>
+  <Step title="Clone the repository">
+    Clone saburou-nvim into the isolated configuration path:
+
+    ```bash
+    git clone https://github.com/heizeisaburou/saburou-nvim ~/.config/nvim12
+    ```
+  </Step>
+  <Step title="Create a shell alias (optional but recommended)">
+    To avoid typing `NVIM_APPNAME=nvim12` every time, add an alias to your shell configuration file.
+
+    <Tabs>
+      <Tab title="Bash">
+        Add to `~/.bashrc`:
+
+        ```bash
+        alias nvim12='NVIM_APPNAME=nvim12 /usr/local/bin/nvim12'
+        ```
+
+        Reload your shell:
+
+        ```bash
+        source ~/.bashrc
+        ```
+      </Tab>
+      <Tab title="Zsh">
+        Add to `~/.zshrc`:
+
+        ```bash
+        alias nvim12='NVIM_APPNAME=nvim12 /usr/local/bin/nvim12'
+        ```
+
+        Reload your shell:
+
+        ```bash
+        source ~/.zshrc
+        ```
+      </Tab>
+      <Tab title="System nvim binary">
+        If you are not using a pinned binary, you can still isolate just the configuration:
+
+        ```bash
+        alias nvim12='NVIM_APPNAME=nvim12 nvim'
+        ```
+
+        This uses whatever `nvim` is on your `PATH`, but loads the configuration from `~/.config/nvim12`.
+      </Tab>
+    </Tabs>
+  </Step>
+  <Step title="Launch Neovim">
+    Open Neovim with the isolated configuration. If you created the alias above:
+
+    ```bash
+    nvim12
+    ```
+
+    Without an alias:
+
+    ```bash
+    NVIM_APPNAME=nvim12 nvim12
+    ```
+
+    `lazy.nvim` will bootstrap itself and install all configured plugins on this first launch. See [First launch](/first-launch) for what to do next.
+  </Step>
+</Steps>
+
+## How NVIM_APPNAME works
+
+When you set `NVIM_APPNAME=nvim12`, Neovim replaces `nvim` in every standard path it uses:
+
+| Path type     | Default                    | With `NVIM_APPNAME=nvim12`    |
+| ------------- | -------------------------- | ----------------------------- |
+| Configuration | `~/.config/nvim`           | `~/.config/nvim12`            |
+| Data          | `~/.local/share/nvim`      | `~/.local/share/nvim12`       |
+| State         | `~/.local/state/nvim`      | `~/.local/state/nvim12`       |
+| Cache         | `~/.cache/nvim`            | `~/.cache/nvim12`             |
+
+This means plugins, LSP server binaries installed by Mason, Treesitter parsers, sessions, and undo history are all fully isolated from any other Neovim configuration on the same machine.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="First launch" icon="rocket" href="/first-launch">
+    Install plugins, LSP servers, and Treesitter parsers after your first launch.
+  </Card>
+  <Card title="Isolated install guide" icon="shield" href="/guides/isolated-install">
+    More detail on running multiple Neovim configurations side by side.
+  </Card>
+</CardGroup>

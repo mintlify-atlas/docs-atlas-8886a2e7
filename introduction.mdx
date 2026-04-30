@@ -1,0 +1,69 @@
+---
+title: "saburou-nvim: Neovim config with LSP, AI, and Git"
+description: "saburou-nvim is a ready-to-use Neovim configuration written entirely in Lua with LSP, AI tools, Git integration, and the Moonfly theme preconfigured."
+---
+
+saburou-nvim is a full-featured Neovim configuration designed to work out of the box. Written entirely in Lua, it bundles LSP support for over a dozen languages, AI coding assistants, Git tooling, fuzzy search, integrated terminals, and a custom Moonfly theme — all wired up and ready to use from the first launch.
+
+<Note>
+  **Current version: `v0.1.0-alpha.1`** — requires Neovim 0.12 or later. The project is in early development; structure, keymaps, and included plugins may change without notice.
+</Note>
+
+## What's included
+
+<CardGroup cols={2}>
+  <Card title="LSP out of the box" icon="code">
+    Language servers for Lua, Python, C/C++, Rust, Go, TypeScript, Bash, and more — installed and configured via mason.nvim.
+  </Card>
+  <Card title="AI integrations" icon="robot">
+    Claude Code, GitHub Copilot, and Codex are all preconfigured so you can start coding with AI assistance immediately.
+  </Card>
+  <Card title="Moonfly theme" icon="paintbrush">
+    A polished dark theme with solid and transparent variants. Deep integrations with lualine, bufferline, nvim-tree, and render-markdown.
+  </Card>
+  <Card title="Git tooling" icon="code-branch">
+    gitsigns for inline diff markers, git-conflict for merge conflict resolution, and git-blame for inline blame annotations.
+  </Card>
+  <Card title="Integrated terminals" icon="terminal">
+    Horizontal split, vertical split, and floating terminals — all accessible via keyboard shortcuts and persistent across buffers.
+  </Card>
+  <Card title="Fuzzy search" icon="magnifying-glass">
+    Telescope for finding files, searching text, browsing buffers, and navigating Git history — powered by ripgrep.
+  </Card>
+</CardGroup>
+
+## Get started
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Clone the repository and set up saburou-nvim as your Neovim configuration.
+  </Card>
+  <Card title="First launch" icon="rocket" href="/first-launch">
+    Install plugins, language servers, and Treesitter parsers on first run.
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/configuration/options">
+    Explore the options, keymaps, and theme settings you can customize.
+  </Card>
+  <Card title="Isolated install guide" icon="shield" href="/guides/isolated-install">
+    Run saburou-nvim alongside your existing Neovim config using NVIM_APPNAME.
+  </Card>
+</CardGroup>
+
+## Requirements
+
+### Essential
+
+- **Neovim 0.12+** — the configuration uses APIs available from Neovim 0.12 onward
+- **Git** — required to clone the repository and for `lazy.nvim` to install plugins
+- **`curl` and a C compiler** (`gcc` or `clang`) in your `PATH` for `lazy.nvim`, `mason.nvim`, and `nvim-treesitter` to download and compile what they need
+- **A Nerd Font** configured in your terminal for icons to display correctly
+
+### Recommended
+
+These are not strictly required, but various plugins and LSP servers depend on them:
+
+- **Rust** — for compiling `tree-sitter-cli` and some Mason-installed tools
+- **Go** — required by several LSP servers and linters
+- **Python** — for Python LSP servers and `nvim-dap` Python adapters
+- **Node.js** — used by TypeScript/JavaScript/HTML/CSS LSP servers and `copilot.lua`
+- **ripgrep** — recommended for fast `live_grep` in Telescope

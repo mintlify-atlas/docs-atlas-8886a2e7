@@ -1,0 +1,360 @@
+---
+title: "Search and navigation: Telescope, nvim-tree, and more"
+description: "Explore saburou-nvim's navigation tools — Telescope fuzzy finder, nvim-tree file explorer, workspaces, MRU navigation, and Aerial symbol tree."
+---
+
+saburou-nvim bundles a comprehensive set of navigation tools that work together: a fuzzy finder, a file explorer, a workspace manager, a most-recently-used file list, a symbol tree, a tab-style buffer bar, and camelCase-aware motion. Each one is configured and wired up through its own `lua/lzy/l_*.lua` module.
+
+<CardGroup cols={2}>
+  <Card title="Telescope" icon="magnifying-glass">
+    Fuzzy finder for files, text, buffers, and git history.
+  </Card>
+  <Card title="nvim-tree" icon="folder-tree">
+    Sidebar file explorer with git status decorators.
+  </Card>
+  <Card title="workspaces.nvim" icon="briefcase">
+    Named workspace directories with Telescope integration.
+  </Card>
+  <Card title="mru-nav.nvim" icon="clock-rotate-left">
+    Most-recently-used file and buffer pickers.
+  </Card>
+  <Card title="Aerial" icon="list-tree">
+    Symbol tree sidebar driven by LSP and Treesitter.
+  </Card>
+  <Card title="bufferline.nvim" icon="rectangle-list">
+    Tab-style buffer bar with groups, diagnostics, and keymaps.
+  </Card>
+  <Card title="CamelCaseMotion" icon="arrow-right">
+    Word-segment navigation for camelCase and snake_case identifiers.
+  </Card>
+</CardGroup>
+
+---
+
+## Telescope
+
+Telescope is the central fuzzy picker in saburou-nvim. Its keymaps are defined in `lua/user/cfg.lua` and the plugin itself is configured in `lua/lzy/l_telescope.lua`.
+
+### Keymaps
+
+| Keymap | Description |
+|---|---|
+| `<leader>ff` | Find files |
+| `<leader>fg` | Live grep (find text) |
+| `<leader>fb` | Find open buffers |
+| `<leader>fo` | Find old (recent) files |
+| `<leader>fr` | Find recent files (via `oldfiles()`) |
+| `<leader>gC` | Git commits |
+
+### Configuration
+
+```lua
+-- lua/lzy/l_telescope.lua
+M.config = {
+  defaults = {
+    prompt_prefix = "   ",
+    selection_caret = " ",
+    entry_prefix = " ",
+    sorting_strategy = "ascending",
+    layout_config = {
+      horizontal = {
+        prompt_position = "top",
+        preview_width = 0.55,
+      },
+      width = 0.87,
+      height = 0.80,
+    },
+    mappings = {
+      n = {
+        ["q"] = actions.close,
+      },
+    },
+  },
+
+  extensions = {},
+}
+```
+
+The extensions `themes` and `terms` are loaded automatically via `pcall` if they are available. The `<leader>fo` keymap for `oldfiles` is deleted and replaced by `<leader>fr` to avoid a conflict with the workspaces binding.
+
+---
+
+## nvim-tree
+
+nvim-tree is a sidebar file explorer. It is loaded lazily on `VimEnter` or via its commands, and integrates with Snacks.nvim for file rename notifications.
+
+### Commands and keymaps
+
+| Key / Command | Description |
+|---|---|
+| `<C-n>` | Toggle the nvim-tree window |
+| `<leader>e` | Focus the nvim-tree window |
+| `:NvimTreeToggle` | Toggle from the command line |
+| `:NvimTreeFocus` | Focus from the command line |
+| `h` / `←` | Collapse a directory or navigate to parent |
+| `l` / `→` | Expand a directory |
+
+### Active options (`M.opts`)
+
+```lua
+-- lua/lzy/l_nvim-tree.lua
+M.opts = {
+  filters = { dotfiles = false },
+  disable_netrw = true,
+  hijack_cursor = true,
+
+  sync_root_with_cwd = true,
+  respect_buf_cwd = true,
+  update_focused_file = {
+    enable = true,
+    update_root = false,
+  },
+
+  view = {
+    width = 30,
+    preserve_window_proportions = true,
+    relativenumber = true,
+  },
+  renderer = {
+    root_folder_label = false,
+    highlight_git = true,
+    indent_markers = { enable = true },
+    icons = {
+      glyphs = {
+        default = "",
+        folder = {
+          default = "",
+          empty = "",
+          empty_open = "",
+          open = "",
+          symlink = "",
+        },
+        git = { unmerged = "" },
+      },
+    },
+  },
+  actions = {
+    open_file = {
+      window_picker = {
+        chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890",
+      },
+    },
+  },
+}
+```
+
+### Auto-resize
+
+nvim-tree is resized automatically whenever the Neovim window is resized. The target width is 17% of the total editor width, with a minimum of 25 columns:
+
+```lua
+function M.resizeTree()
+  local percentage = 17
+  local min_width = 25
+  local ratio = percentage / 100
+  local width = math.floor(vim.go.columns * ratio)
+  if width < min_width then
+    width = min_width
+  end
+  vim.cmd("tabdo NvimTreeResize " .. width)
+end
+```
+
+---
+
+## workspaces.nvim
+
+workspaces.nvim stores named workspace directories and integrates with Telescope so you can jump between projects quickly.
+
+### Keymaps
+
+| Keymap | Description |
+|---|---|
+| `<leader>wf` | Open Telescope workspace picker |
+| `<leader>wa` | Add current directory as a workspace |
+| `<leader>wr` | Remove current workspace |
+| `<leader>wo` | Open a workspace |
+| `<leader>wn` | Rename current workspace |
+| `<leader>wds` | Sync workspace directories |
+| `<leader>wda` | Add current directory to workspace dirs |
+| `<leader>wdr` | Remove current directory from workspace dirs |
+
+### Configuration
+
+```lua
+-- lua/lzy/l_workspaces.lua
+M.opts = {
+  path = vim.fn.stdpath "data" .. "/workspaces",
+  cd_type = "global",
+  sort = true,
+  mru_sort = true,
+  auto_open = false,
+  auto_dir = false,
+  notify_info = true,
+  hooks = {
+    add = {},
+    remove = {},
+    rename = {},
+    open_pre = {},
+    open = {},
+  },
+}
+```
+
+The Telescope extension is configured with `keep_insert = true` so you stay in insert mode after selecting a workspace, and paths are highlighted with the `String` highlight group.
+
+---
+
+## mru-nav.nvim
+
+mru-nav.nvim tracks the most recently used files and buffers and surfaces them through Telescope pickers.
+
+### Keymaps
+
+| Keymap | Description |
+|---|---|
+| `<leader>mf` | Open MRU file picker |
+| `<leader>mb` | Open MRU buffer picker |
+
+### Commands
+
+| Command | Description |
+|---|---|
+| `:MruFile` | Open MRU file picker |
+| `:MruBuffer` | Open MRU buffer picker |
+| `:MruClearFiles` | Clear the MRU file history |
+
+The plugin is loaded at startup (`lazy = false`) so the MRU list starts being populated immediately.
+
+---
+
+## Aerial
+
+Aerial provides a symbol tree sidebar backed by LSP and Treesitter. It is useful for navigating large files with many functions or classes.
+
+### Keymaps
+
+| Keymap | Description |
+|---|---|
+| `<leader>q` | Toggle Aerial sidebar |
+| `<C-q>` | Toggle Aerial sidebar |
+| `{` | Jump to previous symbol |
+| `}` | Jump to next symbol |
+
+### Configuration
+
+```lua
+-- lua/lzy/l_aerial.lua
+local opts = {
+  backends = { "treesitter", "lsp", "markdown", "man" },
+  open_automatic = false,
+  close_automatic_events = { "switch_buffer" },
+  close_on_select = false,
+  filter_kind = {
+    "Class",
+    "Constructor",
+    "Enum",
+    "Function",
+    "Interface",
+    "Module",
+    "Method",
+    "Struct",
+    "Property",
+  },
+  show_guides = true,
+  layout = {
+    max_width = { 50, 0.2 },
+    default_direction = "prefer_right",
+    resize_to_content = true,
+    win_opts = {
+      number = true,
+      relativenumber = true,
+    },
+  },
+  post_jump_cmd = "normal! zz",
+}
+```
+
+Aerial applies three symbol filters: symbols without a name are hidden, symbols whose name ends with `callback` are hidden, and symbols whose name starts with `[` or `{` are hidden.
+
+---
+
+## bufferline.nvim
+
+bufferline renders open buffers as a tab bar at the top of the editor. saburou-nvim extends it with manual buffer groups and several close commands.
+
+### Keymaps
+
+| Keymap | Description |
+|---|---|
+| `<Tab>` | Next buffer |
+| `<S-Tab>` | Previous buffer |
+| `<A-1>` … `<A-9>` | Go to buffer 1–9 |
+| `<A-0>` | Go to buffer 10 |
+| `<A-,>` | Move buffer left |
+| `<A-.>` | Move buffer right |
+
+### Close commands
+
+| Command | Description |
+|---|---|
+| `:Bc` | Pick a buffer to close |
+| `:Bd` | Close current buffer (unpin if pinned) |
+| `:Bda` | Close all other buffers |
+| `:Bdat` | Close all buffers |
+| `:Bdr` | Close all buffers to the right |
+| `:Bdl` | Close all buffers to the left |
+
+### Group commands
+
+| Command | Description |
+|---|---|
+| `:Bg` | Show group command help |
+| `:Bga <group>` | Assign current buffer to a named group |
+| `:Bgu` | Remove current buffer from its group |
+| `:Bgl` | List all groups and their buffers |
+| `:Bgt <group>` | Toggle visibility of a group |
+| `:Bgc <group>` | Close all buffers in a group |
+
+### Base options
+
+```lua
+-- lua/lzy/l_bufferline.lua
+local opts = {
+  show_tab_indicators = true,
+  diagnostics = true,
+  mode = "buffer",
+  style_preset = plugin.style_preset.no_italic,
+  themable = true,
+  numbers = "none",
+  hover = {
+    enabled = true,
+    delay = 200,
+  },
+}
+```
+
+---
+
+## CamelCaseMotion
+
+CamelCaseMotion adds motions that move by individual word segments inside camelCase or snake_case identifiers rather than the whole token.
+
+### Keymaps
+
+| Keymap | Description |
+|---|---|
+| `]w` | Next word segment |
+| `[b` | Previous word segment |
+| `]e` | End of next word segment |
+| `[g` | End of previous word segment |
+
+```lua
+-- lua/lzy/l_camelcasemotion.lua
+map({ "n", "x" }, "]w", "<Plug>CamelCaseMotion_w", opts "CamelCaseMotion: next segment")
+map({ "n", "x" }, "[b", "<Plug>CamelCaseMotion_b", opts "CamelCaseMotion: previous segment")
+map({ "n", "x" }, "]e", "<Plug>CamelCaseMotion_e", opts "CamelCaseMotion: end next segment")
+map({ "n", "x" }, "[g", "<Plug>CamelCaseMotion_ge", opts "CamelCaseMotion: end previous segment")
+```
+
+The motions also work in visual mode (`x`), so you can select individual segments of a compound identifier.

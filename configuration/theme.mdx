@@ -1,0 +1,210 @@
+---
+title: "Moonfly theme: styles, colors, and plugin integrations"
+description: "saburou-nvim's Moonfly theme supports solid and transparent styles, persists your choice across sessions, and integrates with lualine, bufferline, nvim-tree, and render-markdown."
+---
+
+saburou-nvim ships with a customized version of the [Moonfly](https://github.com/bluz71/vim-moonfly-colors) colorscheme, wrapped in its own module at `lua/sabunv/moonfly/`. The module manages two visual styles, persists the active style between sessions, and re-applies theme highlights to every integrated plugin when the style changes.
+
+## Two styles
+
+| Style         | Description                                                         |
+| ------------- | ------------------------------------------------------------------- |
+| `solid`       | Standard dark background (`#0c0e0f`) with opaque UI panels          |
+| `transparent` | UI panels use a transparent background, letting the terminal show through |
+
+The active style is stored by `sabunv.moonfly.persistence` and reloaded automatically the next time Neovim starts.
+
+## Toggling the style
+
+Press `<A-t>` in normal mode to switch between `solid` and `transparent`:
+
+```vim
+<A-t>
+```
+
+This calls `sabunv.moonfly.toggle_style()`, which reads the current style and flips it:
+
+```lua
+function M.toggle_style()
+  local current_style = M.state().style
+  local next_style = current_style == "transparent" and "solid" or "transparent"
+  return M.set_style(next_style)
+end
+```
+
+## API reference
+
+### `sabunv.moonfly.toggle_style()`
+
+Toggles between `"solid"` and `"transparent"` and re-applies all plugin highlights.
+
+```lua
+sabunv.moonfly.toggle_style()
+```
+
+### `sabunv.moonfly.set_style(style)`
+
+Sets a specific style by name. Valid values are `"solid"` and `"transparent"`.
+
+```lua
+sabunv.moonfly.set_style("transparent")
+sabunv.moonfly.set_style("solid")
+```
+
+### `sabunv.moonfly.apply(opts)`
+
+Low-level apply function. Accepts an options table with two optional fields:
+
+| Field   | Type    | Description                                                      |
+| ------- | ------- | ---------------------------------------------------------------- |
+| `style` | string  | `"solid"` or `"transparent"`. Defaults to the persisted style.  |
+| `force` | boolean | Re-apply all highlights even if the style has not changed.       |
+
+```lua
+-- Apply without changing style (useful after a WinNew event)
+sabunv.moonfly.apply { force = true }
+
+-- Switch to transparent and re-apply
+sabunv.moonfly.apply { style = "transparent", force = true }
+```
+
+`apply` returns the new state table (`{ style = "..." }`).
+
+<Note>
+  `apply` only re-applies plugin highlights when the style has actually changed, or when `force = true` is passed. This avoids redundant highlight resets on every startup.
+</Note>
+
+## Persistence
+
+The active style is saved and loaded automatically by `sabunv.moonfly.persistence`. No manual configuration is needed — the last style you toggle to is the one that will load on the next session.
+
+```lua
+-- Accessed internally; you do not need to call these directly.
+M.persistence.save(state)   -- writes state to disk
+M.persistence.load()        -- reads state from disk at startup
+```
+
+## Color palette
+
+All raw color values are defined in `M.colors` inside `lua/sabunv/moonfly/init.lua`. These are used throughout the highlight and integration modules.
+
+```lua
+M.colors = {
+  bg         = "#0c0e0f",
+  alt_bg     = "#060809",
+
+  lightest_blue = "#5DDCF6",
+  light_blue    = "#6CCBE0",
+  blue          = "#74B2FF",
+  medium_blue   = "#4D6D9C",
+  dark_blue     = "#32486E",
+  darkest_blue  = "#1B2949",
+
+  white          = "#EDEFF0",
+  darker_white   = "#E2E4E5",
+  lighter_gray   = "#c8c8c8",
+  gray           = "#949494",
+  medium_gray    = "#505456",
+  dark_gray      = "#282B2D",
+  darker_gray    = "#1E2123",
+  darkest_gray   = "#131618",
+
+  yellow         = "#ECD28B",
+  medium_yellow  = "#b09a5d",
+
+  red            = "#DF5B61",
+  medium_red     = "#591b1e",
+
+  light_green    = "#36C692",
+  green          = "#24b37e",
+}
+```
+
+### Style-specific unified colors
+
+Each style maps the shared color variables to concrete palette values. These are used by integration modules to keep line separators, number column colors, and background tints consistent across plugins.
+
+```lua
+M.unified_colors = {
+  solid = {
+    line_separator  = M.colors.medium_gray,
+    numbers         = M.colors.medium_gray,
+    light_numbers   = M.colors.blue,
+    line_bg         = "NONE",
+    light_line_bg   = M.colors.darkest_gray,
+  },
+  transparent = {
+    line_separator  = M.colors.light_blue,
+    numbers         = M.colors.gray,
+    light_numbers   = M.colors.light_blue,
+    line_bg         = "NONE",
+    light_line_bg   = "NONE",
+  },
+}
+```
+
+## Plugin integrations
+
+When the style changes, `sabunv.moonfly.apply` calls the `resetup` function for each integrated plugin. Each integration module reads the current state and re-applies its highlights.
+
+<CardGroup cols={2}>
+  <Card title="lualine" icon="chart-bar">
+    Status line colors are reapplied via `sabunv.moonfly.resetup.lualine()`. Line separator and active/inactive section colors match the current style.
+  </Card>
+  <Card title="bufferline" icon="table-columns">
+    Buffer tab colors are reapplied via `sabunv.moonfly.resetup.bufferline()`. Active buffer highlights use the `unified_colors` for the current style.
+  </Card>
+  <Card title="nvim-tree" icon="folder-tree">
+    File explorer highlights are reapplied via `sabunv.moonfly.resetup.nvim_tree()`. In transparent mode the sidebar background is cleared.
+  </Card>
+  <Card title="render-markdown" icon="file-lines">
+    Markdown rendering highlights are reapplied via `sabunv.moonfly.resetup.render_markdown()`. Heading backgrounds, code block backgrounds, and inline colors follow the palette.
+  </Card>
+</CardGroup>
+
+The volt context menu also receives highlight updates. When the right-click menu is opened for the first time, `sabunv.moonfly.apply { force = true }` is called to ensure the menu window picks up the correct colors:
+
+```lua
+-- Excerpt from lua/user/cfg.lua
+autocmd_id = vim.api.nvim_create_autocmd("WinNew", {
+  group = group,
+  callback = function()
+    vim.schedule(function()
+      sabunv.moonfly.apply { force = true }
+    end)
+  end,
+})
+```
+
+## How to customize
+
+To use a specific style at startup, call `sabunv.moonfly.set_style` early in your configuration (before any UI is drawn):
+
+<Steps>
+  <Step title="Open the theme entry point">
+    The theme is initialized in the plugin setup file that calls `sabunv.moonfly.core_setup`. Locate that file in your plugin configuration.
+  </Step>
+  <Step title="Set a default style">
+    Pass the `style` option to `core_setup` or call `set_style` explicitly:
+
+    ```lua
+    sabunv.moonfly.set_style("solid")
+    ```
+  </Step>
+  <Step title="Reference the color palette">
+    Use `sabunv.moonfly.colors` to pull exact hex values into your own highlight overrides:
+
+    ```lua
+    local c = sabunv.moonfly.colors
+
+    vim.api.nvim_set_hl(0, "MyCustomHL", {
+      fg = c.light_blue,
+      bg = c.darkest_gray,
+    })
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  Moonfly is the only officially maintained theme in saburou-nvim. Switching to a different colorscheme will require replacing or disabling all `sabunv.moonfly` integration modules, including lualine, bufferline, nvim-tree, and render-markdown.
+</Warning>

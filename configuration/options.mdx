@@ -1,0 +1,229 @@
+---
+title: "Editor options: indentation, search, and diagnostics"
+description: "All core Neovim options configured in saburou-nvim's user/opts.lua — line numbers, indentation, search behavior, splits, LSP diagnostics, and filetype detection."
+---
+
+All core Neovim options are defined in `lua/user/opts.lua`. This file is loaded by `lua/user/init.lua` during startup and configures everything from line numbers and indentation to LSP diagnostics and filetype detection. To customize any of these settings, edit `lua/user/opts.lua` directly.
+
+## Leader key
+
+The space bar is set as both the global and local leader key:
+
+```lua
+vim.g.mapleader = " "
+vim.g.maplocalleader = " "
+```
+
+## Line numbers
+
+| Option           | Value    | Description                                     |
+| ---------------- | -------- | ----------------------------------------------- |
+| `number`         | `true`   | Show absolute line numbers                      |
+| `relativenumber` | `true`   | Show numbers relative to the current line       |
+| `numberwidth`    | `2`      | Minimum width of the line number column         |
+
+```lua
+o.number = true
+o.relativenumber = true
+o.numberwidth = 2
+```
+
+## Cursor
+
+| Option          | Value      | Description                                          |
+| --------------- | ---------- | ---------------------------------------------------- |
+| `cursorline`    | `true`     | Highlight the line the cursor is on                  |
+| `cursorlineopt` | `"number"` | Only highlight the line number, not the entire row   |
+| `signcolumn`    | `"yes"`    | Always show the sign column (diagnostics, git, etc.) |
+
+```lua
+o.cursorline = true
+o.cursorlineopt = "number"
+o.signcolumn = "yes"
+```
+
+## Indentation
+
+All indentation uses spaces. The width is set to `2` for all file types. The same value is passed to the formatter (`l_conform`) to keep them in sync.
+
+| Option        | Value | Description                                      |
+| ------------- | ----- | ------------------------------------------------ |
+| `expandtab`   | `true`| Insert spaces instead of real tab characters     |
+| `smartindent` | `true`| Auto-indent based on language syntax             |
+| `shiftwidth`  | `2`   | Width used when indenting with `>>` / `<<`       |
+| `tabstop`     | `2`   | Visual width of a tab character                  |
+| `softtabstop` | `2`   | Spaces inserted/deleted when pressing Tab/Backspace |
+
+```lua
+local tab_width = 2
+
+o.smartindent = true
+o.expandtab = true
+o.shiftwidth = tab_width
+o.tabstop = tab_width
+o.softtabstop = tab_width
+```
+
+<Note>
+  To change tab width, update `tab_width` at the top of `lua/user/opts.lua`. If you use `conform.nvim` for formatting, update the formatter configuration to match.
+</Note>
+
+## Wrap and scroll
+
+| Option        | Value    | Description                                                  |
+| ------------- | -------- | ------------------------------------------------------------ |
+| `wrap`        | `false`  | Long lines do not wrap                                       |
+| `breakindent` | `true`   | If wrapping is re-enabled, wrapped lines are visually indented |
+| `scrolloff`   | `10`     | Keep at least 10 lines visible above and below the cursor    |
+
+```lua
+o.wrap = false
+o.breakindent = true
+o.scrolloff = 10
+```
+
+## Splits
+
+| Option      | Value      | Description                                              |
+| ----------- | ---------- | -------------------------------------------------------- |
+| `splitright`| `true`     | Vertical splits open to the right                        |
+| `splitbelow`| `true`     | Horizontal splits open below                             |
+| `splitkeep` | `"screen"` | Keep the screen position stable when opening/closing splits |
+
+```lua
+o.splitright = true
+o.splitbelow = true
+o.splitkeep = "screen"
+```
+
+## Search
+
+| Option        | Value     | Description                                                         |
+| ------------- | --------- | ------------------------------------------------------------------- |
+| `ignorecase`  | `true`    | Case-insensitive search by default                                  |
+| `smartcase`   | `true`    | Switch to case-sensitive when the pattern contains an uppercase letter |
+| `inccommand`  | `"split"` | Show substitution previews live in a split window                   |
+
+```lua
+o.ignorecase = true
+o.smartcase = true
+o.inccommand = "split"
+```
+
+## Mouse, undo, and timing
+
+| Option        | Value   | Description                                                            |
+| ------------- | ------- | ---------------------------------------------------------------------- |
+| `mouse`       | `"a"`   | Enable mouse support in all modes                                      |
+| `undofile`    | `true`  | Persist undo history across sessions                                   |
+| `confirm`     | `true`  | Show a dialog instead of failing silently when a buffer has unsaved changes |
+| `updatetime`  | `250`   | Milliseconds before swap file is written and reactive plugins trigger  |
+| `timeoutlen`  | `300`   | Milliseconds to wait for a key sequence to complete                    |
+
+```lua
+o.mouse = "a"
+o.undofile = true
+o.confirm = true
+o.updatetime = 250
+o.timeoutlen = 300
+```
+
+## Status line and UI
+
+| Option       | Value   | Description                                             |
+| ------------ | ------- | ------------------------------------------------------- |
+| `laststatus` | `3`     | Single global status line shared across all windows     |
+| `ruler`      | `false` | Hide the cursor position in the status bar              |
+| `showmode`   | `false` | Hide the `-- INSERT --` mode indicator (shown by lualine instead) |
+| `termguicolors` | `true` | Enable 24-bit true color support                      |
+
+## LSP diagnostics
+
+Diagnostics are configured with `vim.diagnostic.config`. Virtual text is shown inline at the end of the line with a custom prefix icon. Floats use a single-line border and open automatically when jumping between diagnostics with `[d` and `]d`.
+
+```lua
+local x = vim.diagnostic.severity
+
+vim.diagnostic.config {
+  update_in_insert = false,
+  severity_sort = true,
+  float = { border = "single" },
+  underline = false,
+
+  virtual_text = { prefix = "󰈅" },
+  signs = {
+    text = {
+      [x.ERROR] = "󰅙",
+      [x.WARN]  = "",
+      [x.INFO]  = "󰋼",
+      [x.HINT]  = "󰌵",
+    },
+  },
+
+  virtual_lines = false,
+  jump = { float = true },
+}
+```
+
+| Field             | Value          | Description                                             |
+| ----------------- | -------------- | ------------------------------------------------------- |
+| `update_in_insert`| `false`        | Do not update diagnostics while typing in insert mode   |
+| `severity_sort`   | `true`         | Sort diagnostics by severity                            |
+| `float.border`    | `"single"`     | Single-line border on diagnostic float windows          |
+| `underline`       | `false`        | Do not underline diagnostic text                        |
+| `virtual_text`    | `prefix = "󰈅"` | Show inline text at end of line with a custom icon     |
+| `virtual_lines`   | `false`        | Do not show diagnostics on virtual lines below the code |
+| `jump.float`      | `true`         | Auto-open the float when jumping between diagnostics    |
+
+## Filetype detection
+
+Three custom filetype rules extend Neovim's built-in detection:
+
+```lua
+-- Treat files named README or LICENSE as Markdown
+vim.filetype.add {
+  filename = {
+    README = "markdown",
+    LICENSE = "markdown",
+  },
+}
+
+-- Treat .mdx files as MDX (Markdown + JSX)
+vim.filetype.add {
+  extension = {
+    mdx = "markdown.mdx",
+  },
+}
+
+-- Treat .gotmpl files as Go templates
+vim.filetype.add {
+  extension = {
+    gotmpl = "gotmpl",
+  },
+}
+```
+
+## How to customize
+
+All options live in a single file. Open it and modify any value:
+
+<Steps>
+  <Step title="Open the options file">
+    ```bash
+    nvim lua/user/opts.lua
+    ```
+  </Step>
+  <Step title="Change the value">
+    For example, to increase the scroll margin:
+    ```lua
+    o.scrolloff = 15
+    ```
+  </Step>
+  <Step title="Reload or restart">
+    Source the file with `:luafile %` or restart Neovim. Most options take effect immediately.
+  </Step>
+</Steps>
+
+<Tip>
+  Options that affect indentation width should be kept in sync with the formatter configuration in `lua/plugins/conform.lua` (or equivalent). The `tab_width` local variable in `opts.lua` is intentionally shared with `l_conform` for this reason.
+</Tip>

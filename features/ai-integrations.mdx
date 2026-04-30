@@ -1,0 +1,218 @@
+---
+title: "AI integrations: Claude Code, Copilot, and Codex"
+description: "saburou-nvim includes three AI coding tools — Claude Code for agentic tasks, GitHub Copilot for inline completions, and Codex for on-demand code generation."
+---
+
+saburou-nvim integrates three AI coding tools that cover different workflows: Claude Code for long-context agentic tasks in a floating terminal, GitHub Copilot for real-time inline suggestions as you type, and Codex for on-demand code generation in a floating panel. Each tool is loaded lazily and has its own keymap namespace so they do not interfere with each other. All three can be used simultaneously.
+
+<Note>
+  Some tools require external accounts or API keys. See the prerequisites section under each tab below.
+</Note>
+
+## Overview
+
+| Tool | Plugin | Primary use |
+|---|---|---|
+| Claude Code | `greggh/claude-code.nvim` | Agentic AI, long-context conversations, file editing |
+| GitHub Copilot | `zbirenbaum/copilot.lua` | Inline ghost-text completions as you type |
+| Codex | `kkrampis/codex.nvim` | On-demand code generation in a floating window |
+
+<Tabs>
+
+<Tab title="Claude Code">
+
+## Claude Code
+
+`lzy/l_claude.lua` integrates [claude-code.nvim](https://github.com/greggh/claude-code.nvim), which launches the `claude` CLI inside a managed floating terminal window. The window geometry is recomputed whenever the editor is resized — 80% of the current editor width and height, always centered.
+
+### Window configuration
+
+```lua
+window = {
+  split_ratio = 0.3,
+  position = "float",
+  enter_insert = true,
+  hide_numbers = true,
+  hide_signcolumn = true,
+
+  float = {
+    width = float_width(),   -- math.floor(vim.o.columns * 0.8)
+    height = float_height(), -- math.floor(vim.o.lines * 0.8)
+    row = float_row(),
+    col = float_col(),
+    relative = "editor",
+    border = "rounded",
+  },
+},
+```
+
+The float geometry is refreshed before every toggle. If the editor was resized since the last open, `claude-code.setup()` is called again with updated dimensions before toggling.
+
+### Command variants
+
+```lua
+command_variants = {
+  continue = "--continue", -- Resume the most recent conversation
+  resume   = "--resume",   -- Display an interactive conversation picker
+  verbose  = "--verbose",  -- Enable verbose logging
+},
+```
+
+### Keymaps
+
+| Keymap | Mode | Action |
+|---|---|---|
+| `<C-,>` | `n`, `t` | Toggle Claude Code floating window |
+| `<leader>,c` | `n` | Open with `--continue` (resume last conversation) |
+| `<leader>,v` | `n` | Open with `--verbose` (full turn-by-turn output) |
+| `<leader>,r` | `n` | Open with `--resume` (interactive conversation picker) |
+
+### Prerequisites
+
+- The `claude` CLI must be installed and available in `PATH`.
+- An active [Anthropic account](https://console.anthropic.com) with API access.
+- The `use_git_root = true` setting means Claude Code changes its working directory to the Git root when inside a repository.
+
+</Tab>
+
+<Tab title="GitHub Copilot">
+
+## GitHub Copilot
+
+`lzy/l_copilot.lua` integrates [copilot.lua](https://github.com/zbirenbaum/copilot.lua), a pure-Lua replacement for the official Copilot plugin. It provides ghost-text inline suggestions as you type.
+
+### Configuration
+
+All built-in plugin keymaps are disabled so that saburou-nvim can define its own without conflicts:
+
+```lua
+suggestion = {
+  enabled = true,
+  auto_trigger = true,
+  hide_during_completion = true,
+  debounce = 15,
+  keymap = {
+    accept = false,
+    accept_word = false,
+    accept_line = false,
+    next = false,
+    prev = false,
+    dismiss = false,
+  },
+},
+```
+
+Copilot starts **disabled** by default. Use `<leader>ge` or `<leader>gt` to enable it when needed:
+
+```lua
+function M.setup()
+  require("copilot").setup(M.opts)
+  require("copilot.command").disable()  -- disabled on startup
+end
+```
+
+Markdown, MDX, and Quarto files have Copilot explicitly enabled:
+
+```lua
+filetypes = {
+  markdown = true,
+  ["markdown.mdx"] = true,
+  quarto = true,
+},
+```
+
+### Keymaps
+
+**Normal mode — manage Copilot state**
+
+| Keymap | Action |
+|---|---|
+| `<leader>gt` | Toggle Copilot on/off |
+| `<leader>ge` | Enable Copilot |
+| `<leader>gd` | Disable Copilot |
+| `<leader>gs` | Show Copilot status |
+
+**Insert mode — interact with suggestions**
+
+| Keymap | Action |
+|---|---|
+| `<C-\>` | Request a suggestion |
+| `<C-]>` | Dismiss current suggestion |
+| `<A-]>` | Next suggestion |
+| `<A-[>` | Previous suggestion |
+| `<A-CR>` | Accept full suggestion |
+| `<A-Right>` | Accept next word |
+| `<A-\>` | Accept current line |
+
+### Prerequisites
+
+- **Node.js** must be installed — the underlying Copilot language server requires it.
+- A GitHub account with an active [Copilot subscription](https://github.com/features/copilot).
+- On first use, run `:Copilot auth` to authenticate with GitHub.
+
+</Tab>
+
+<Tab title="Codex">
+
+## Codex
+
+`lzy/l_codex.lua` integrates [codex.nvim](https://github.com/kkrampis/codex.nvim), which opens the OpenAI Codex CLI in a floating window. The window is 80% of the editor width and height.
+
+### Configuration
+
+```lua
+M.opts = {
+  keymaps = {
+    toggle = nil,   -- disabled; defined in M.keys instead
+    quit = false,   -- disable default Ctrl-q close keymap
+  },
+  border = "rounded",
+  width = 0.8,
+  height = 0.8,
+  model = nil,       -- nil uses the default model; pass e.g. "o3-mini" to override
+  autoinstall = false,
+  panel = false,     -- false = floating window; true = vertical split
+  use_buffer = false,
+}
+```
+
+### Keymaps
+
+| Keymap | Mode | Action |
+|---|---|---|
+| `<C-.>` | `n`, `t` | Toggle Codex floating window |
+
+<Note>
+  The plugin's built-in `toggle` keymap is set to `nil` and `quit` is set to `false`. All keymaps are managed by saburou-nvim directly.
+</Note>
+
+### Prerequisites
+
+- The `codex` CLI must be installed. Set `autoinstall = true` in the options to let the plugin install it automatically if not found.
+- An [OpenAI API key](https://platform.openai.com/api-keys) set in the environment as `OPENAI_API_KEY`.
+- To use a specific model, set `model = "o3-mini"` (or any other supported model name) in `M.opts`.
+
+</Tab>
+
+</Tabs>
+
+## Choosing between the three tools
+
+<CardGroup cols={2}>
+  <Card title="Claude Code" icon="terminal">
+    Best for agentic, multi-step tasks: refactoring entire files, explaining complex code, running CLI commands, and continuing long conversations. Works as a full terminal session.
+  </Card>
+  <Card title="GitHub Copilot" icon="code">
+    Best for in-editor ghost-text completions that appear as you type. Low friction; just press `<A-CR>` to accept the suggestion inline.
+  </Card>
+  <Card title="Codex" icon="sparkles">
+    Best for on-demand code generation from a floating panel. Good for generating boilerplate or asking targeted questions without leaving Neovim.
+  </Card>
+  <Card title="All three together" icon="layers">
+    The tools do not conflict. You can have Copilot active for inline suggestions, Claude Code open in a float for agentic tasks, and Codex available on `<C-.>` at the same time.
+  </Card>
+</CardGroup>
+
+<Warning>
+  Each tool may incur API costs depending on your plan. Copilot starts disabled on launch to avoid unexpected usage. Enable it explicitly with `<leader>ge`.
+</Warning>

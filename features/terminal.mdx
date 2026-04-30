@@ -1,0 +1,258 @@
+---
+title: "Integrated terminals: horizontal, vertical, and float"
+description: "saburou-nvim provides persistent horizontal split, vertical split, and floating terminal windows — each togglable via a keymap and backed by a long-lived shell process."
+---
+
+saburou-nvim includes a lightweight terminal manager (`sabunv/terminal.lua`) that provides three terminal types: a horizontal split, a vertical split, and a centered floating window. Each terminal is backed by a persistent buffer — the shell process keeps running when you hide the window and resumes immediately when you show it again. All three types are togglable with a single keymap.
+
+## Terminal types
+
+<CardGroup cols={2}>
+  <Card title="Horizontal split" icon="layout-bottom">
+    Opens a horizontal split below the current window. Toggle with `<A-b>`. The split uses Neovim's standard `:split` command.
+  </Card>
+  <Card title="Vertical split" icon="layout-sidebar-right">
+    Opens a vertical split to the right of the current window. Toggle with `<A-v>`. Uses Neovim's standard `:vsplit` command.
+  </Card>
+  <Card title="Floating terminal" icon="maximize">
+    Opens a centered floating window covering 80% of the editor's width and height. Toggle with `<A-i>`. Available from both normal and terminal mode.
+  </Card>
+  <Card title="Persistent buffers" icon="database">
+    Each terminal type has its own buffer. Hiding the window does not kill the shell — the process continues and the buffer is ready to show again on the next toggle.
+  </Card>
+</CardGroup>
+
+## Keymaps
+
+All terminal keymaps are defined in `lua/user/cfg.lua`:
+
+```lua
+map("t", "<C-x>",  "<C-\\><C-N>",                      { desc = "Mode: Exit terminal mode" })
+map("n", "<A-v>",  sabunv.terminal.open_vertical_split, { desc = "Terminal: Vertical split" })
+map("n", "<A-b>",  sabunv.terminal.open_horizontal_split, { desc = "Terminal: Horizontal split" })
+
+map({ "n", "t" }, "<A-i>", sabunv.terminal.toggle_float, {
+  desc = "Terminal: Toggle floating terminal",
+})
+```
+
+| Keymap | Mode | Action |
+|---|---|---|
+| `<A-b>` | Normal | Toggle horizontal split terminal |
+| `<A-v>` | Normal | Toggle vertical split terminal |
+| `<A-i>` | Normal, Terminal | Toggle floating terminal |
+| `<C-x>` | Terminal | Exit terminal mode → normal mode |
+
+<Tip>
+  `<A-i>` works in both normal and terminal mode, so you can dismiss the floating terminal from inside it without first pressing `<C-x>` to exit terminal mode.
+</Tip>
+
+## How the terminal system works
+
+The three terminal instances each maintain their own state record:
+
+```lua
+local terminals = {
+  horizontal = { buf = nil, win = nil, job = nil, name = "sbnv_horizontal_terminal" },
+  vertical   = { buf = nil, win = nil, job = nil, name = "sbnv_vertical_terminal" },
+  float      = { buf = nil, win = nil, job = nil, name = "sbnv_floating_terminal" },
+}
+```
+
+When a terminal is toggled:
+
+<Steps>
+  <Step title="Check if the window is open">
+    If the terminal window is already visible, `vim.api.nvim_win_hide()` hides it. The buffer and shell process are kept alive.
+  </Step>
+  <Step title="Ensure a buffer exists">
+    If no valid buffer exists for this terminal type, a new unlisted hidden buffer is created and named (e.g. `sbnv_floating_terminal`).
+
+    ```lua
+    vim.api.nvim_set_option_value("bufhidden", "hide", { buf = buf })
+    vim.api.nvim_set_option_value("buflisted", false, { buf = buf })
+    ```
+  </Step>
+  <Step title="Open the window">
+    For splits, `:split` or `:vsplit` is used and the buffer is set on the resulting window. For the float, `vim.api.nvim_open_win()` positions the window.
+  </Step>
+  <Step title="Start the shell job">
+    If no job is running yet in the buffer, `vim.fn.termopen(vim.o.shell, ...)` starts the default shell. The job ID is saved; on shell exit the ID is cleared.
+  </Step>
+  <Step title="Enter insert mode">
+    `vim.cmd "startinsert"` is called so focus lands directly in the terminal prompt.
+  </Step>
+</Steps>
+
+## Floating terminal geometry
+
+The floating window is sized to 80% of the current editor dimensions and centered:
+
+```lua
+local function open_float_window(term)
+  local width  = math.floor(vim.o.columns * 0.8)
+  local height = math.floor(vim.o.lines * 0.8)
+  local row    = math.floor((vim.o.lines - height) / 2)
+  local col    = math.floor((vim.o.columns - width) / 2)
+
+  term.win = vim.api.nvim_open_win(term.buf, true, {
+    relative = "editor",
+    width    = width,
+    height   = height,
+    row      = row,
+    col      = col,
+    style    = "minimal",
+    border   = "single",
+    title    = "  Terminal ",
+    title_pos = "center",
+  })
+end
+```
+
+The window title `  Terminal ` is always centered at the top border.
+
+## Lua API
+
+The three public functions are exposed on the global `sabunv.terminal` table and can be called from anywhere in the config:
+
+```lua
+-- Toggle horizontal split terminal
+sabunv.terminal.open_horizontal_split()
+
+-- Toggle vertical split terminal
+sabunv.terminal.open_vertical_split()
+
+-- Toggle floating terminal
+sabunv.terminal.toggle_float()
+```
+
+These are the same functions bound to `<A-b>`, `<A-v>`, and `<A-i>` respectively. You can remap them to different keys in `lua/user/cfg.lua` or call them directly from other parts of the configuration.
+
+## Full source reference
+
+The complete terminal module at `lua/sabunv/terminal.lua`:
+
+```lua
+-- sabunv.terminal
+
+local M = {}
+
+local terminals = {
+  horizontal = {
+    buf = nil, win = nil, job = nil,
+    name = "sbnv_horizontal_terminal",
+  },
+  vertical = {
+    buf = nil, win = nil, job = nil,
+    name = "sbnv_vertical_terminal",
+  },
+  float = {
+    buf = nil, win = nil, job = nil,
+    name = "sbnv_floating_terminal",
+  },
+}
+
+local function create_terminal_buffer(term)
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_name(buf, term.name)
+  vim.b[buf].sbnv_terminal = true
+  vim.api.nvim_set_option_value("bufhidden", "hide", { buf = buf })
+  vim.api.nvim_set_option_value("buflisted", false, { buf = buf })
+  return buf
+end
+
+local function ensure_terminal_buffer(term)
+  if term.buf and vim.api.nvim_buf_is_valid(term.buf) then return end
+  term.buf = create_terminal_buffer(term)
+end
+
+local function start_terminal_job(term)
+  if term.job then return end
+  vim.api.nvim_buf_call(term.buf, function()
+    term.job = vim.fn.termopen(vim.o.shell, {
+      on_exit = function() term.job = nil end,
+    })
+  end)
+end
+
+local function hide_terminal_window(term)
+  vim.api.nvim_win_hide(term.win)
+  term.win = nil
+end
+
+local function is_window_open(term)
+  return term.win and vim.api.nvim_win_is_valid(term.win)
+end
+
+local function enter_terminal()
+  vim.cmd "startinsert"
+end
+
+-- Split terminals
+
+local function open_horizontal_window(term)
+  vim.cmd "split"
+  term.win = vim.api.nvim_get_current_win()
+  vim.api.nvim_win_set_buf(term.win, term.buf)
+end
+
+local function open_vertical_window(term)
+  vim.cmd "vsplit"
+  term.win = vim.api.nvim_get_current_win()
+  vim.api.nvim_win_set_buf(term.win, term.buf)
+end
+
+local function toggle_split(term, open_window)
+  if is_window_open(term) then
+    hide_terminal_window(term)
+    return
+  end
+  ensure_terminal_buffer(term)
+  open_window(term)
+  start_terminal_job(term)
+  enter_terminal()
+end
+
+function M.open_horizontal_split()
+  toggle_split(terminals.horizontal, open_horizontal_window)
+end
+
+function M.open_vertical_split()
+  toggle_split(terminals.vertical, open_vertical_window)
+end
+
+-- Floating terminal
+
+local function open_float_window(term)
+  local width  = math.floor(vim.o.columns * 0.8)
+  local height = math.floor(vim.o.lines * 0.8)
+  local row    = math.floor((vim.o.lines - height) / 2)
+  local col    = math.floor((vim.o.columns - width) / 2)
+
+  term.win = vim.api.nvim_open_win(term.buf, true, {
+    relative  = "editor",
+    width     = width,
+    height    = height,
+    row       = row,
+    col       = col,
+    style     = "minimal",
+    border    = "single",
+    title     = "  Terminal ",
+    title_pos = "center",
+  })
+end
+
+function M.toggle_float()
+  local term = terminals.float
+  if is_window_open(term) then
+    hide_terminal_window(term)
+    return
+  end
+  ensure_terminal_buffer(term)
+  open_float_window(term)
+  start_terminal_job(term)
+  enter_terminal()
+end
+
+return M
+```

@@ -1,0 +1,98 @@
+---
+title: "First launch: installing plugins, LSP servers, and parsers"
+description: "What happens automatically on the first Neovim launch with saburou-nvim, and the three commands to run to finish setting up your environment."
+---
+
+When you open Neovim with saburou-nvim for the first time, the configuration bootstraps itself automatically. `lazy.nvim` detects that it is not yet installed, clones itself, and then installs all configured plugins. After that initial automatic step, you run three commands inside Neovim to finish the setup: one to sync plugins, one to install LSP servers and tools, and one to install Treesitter parsers.
+
+<Note>
+  **Current version: `v0.1.0-alpha.1`** — this is an early alpha release. The number of bundled plugins and external tools is intentionally large so the configuration is complete from day one, but the initial install may take a few minutes. Structure, keymaps, and included plugins may change without notice.
+</Note>
+
+## What happens automatically
+
+When `lazy.nvim` is not present on the system, the configuration's bootstrap code in `lua/hzsr/lzy.lua` clones it from GitHub before Neovim finishes loading:
+
+```lua
+local lazypath = vim.fn.stdpath "data" .. "/lazy/lazy.nvim"
+if not (vim.uv or vim.loop).fs_stat(lazypath) then
+  local lazyrepo = "https://github.com/folke/lazy.nvim.git"
+  vim.fn.system { "git", "clone", "--filter=blob:none", "--branch=stable", lazyrepo, lazypath }
+end
+```
+
+After `lazy.nvim` is available, it reads the plugin specs from `lzy/plg` and starts installing all configured plugins in parallel. You will see the Lazy UI appear with a progress view. Wait for it to complete before running the next steps.
+
+## Completing the setup
+
+After the automatic plugin installation finishes, run the following three commands inside Neovim. Each command can be entered at the `:` prompt.
+
+<Steps>
+  <Step title="Sync plugins">
+    Force a full plugin sync to make sure all plugins are installed, updated, and clean:
+
+    ```vim
+    :Lazy sync
+    ```
+
+    This runs install, clean, and update in one step. It resolves any plugins that may not have finished installing during the initial bootstrap and ensures everything is at the correct version.
+  </Step>
+  <Step title="Install LSP servers, formatters, and linters">
+    Install all external tools configured in Mason — including LSP servers, formatters, linters, and debugger adapters:
+
+    ```vim
+    :MasonInstallAll
+    ```
+
+    Mason downloads and installs binaries for the languages saburou-nvim is configured to support: Lua, Python, C/C++, Rust, Go, TypeScript/JavaScript, HTML, CSS, Bash, CMake, Markdown, Elixir, and Ansible, among others. This step requires `curl`, a C compiler, and any language runtimes (Node.js, Python, Go, etc.) that the servers themselves depend on.
+  </Step>
+  <Step title="Install Treesitter parsers">
+    Install all Treesitter parsers configured for syntax highlighting, indentation, and text objects:
+
+    ```vim
+    :TSInstallAll
+    ```
+
+    `nvim-treesitter` compiles each parser locally using the C compiler in your `PATH`. Depending on the number of configured languages and your machine speed, this step may take a minute or two.
+  </Step>
+</Steps>
+
+## Summary
+
+In short, after the first launch completes the automatic plugin install, run:
+
+```vim
+:Lazy sync
+:MasonInstallAll
+:TSInstallAll
+```
+
+You only need to do this once. After the setup is complete, plugins, LSP servers, and parsers persist in the data directory for your configuration (`~/.local/share/nvim` for default installs, or `~/.local/share/<NVIM_APPNAME>` for isolated installs).
+
+## Troubleshooting
+
+If any step fails, the most common causes are missing system dependencies. Check that the following are available in your `PATH`:
+
+- `git` — required by `lazy.nvim` and for cloning the repository itself
+- `curl` — used by Mason to download tool installers
+- `gcc` or `clang` — required by `nvim-treesitter` to compile parsers and by some Mason tools
+- Language runtimes (Node.js, Python, Go, Rust) — required by their respective LSP servers
+
+Run `nvim --version` to confirm you are using Neovim 0.12 or later. Older versions are not supported.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="sliders" href="/configuration/options">
+    Customize options, keymaps, and the Moonfly theme.
+  </Card>
+  <Card title="LSP" icon="code" href="/features/lsp">
+    Learn how LSP servers, formatters, and linters are configured.
+  </Card>
+  <Card title="AI integrations" icon="robot" href="/features/ai-integrations">
+    Set up Claude Code, Copilot, and Codex.
+  </Card>
+  <Card title="Isolated install guide" icon="shield" href="/guides/isolated-install">
+    Run saburou-nvim alongside your existing Neovim config.
+  </Card>
+</CardGroup>

@@ -1,0 +1,254 @@
+---
+title: "Keymaps reference: all key bindings in saburou-nvim"
+description: "Complete keymap reference for saburou-nvim — search, clipboard, window navigation, terminal, LSP, Git, theme toggle, and how to add your own bindings."
+---
+
+All custom keymaps are defined in `lua/user/cfg.lua`, which is loaded after `lua/user/opts.lua` during startup. The leader key is `<Space>`. Keymaps are registered with `vim.keymap.set` and include a `desc` field so they show up in which-key and `:map` listings.
+
+## Command mode
+
+| Key | Mode   | Description              |
+| --- | ------ | ------------------------ |
+| `;` | normal | Enter command mode (`:`) |
+
+```lua
+map("n", ";", ":", { desc = "CMD enter command mode" })
+```
+
+## Search
+
+| Key           | Mode   | Description                    |
+| ------------- | ------ | ------------------------------ |
+| `<Esc>`       | normal | Clear search highlight         |
+| `<leader>ff`  | normal | Telescope: find files          |
+| `<leader>fg`  | normal | Telescope: live grep           |
+| `<leader>fb`  | normal | Telescope: browse open buffers |
+| `<leader>fo`  | normal | Telescope: find recent files   |
+
+```lua
+map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "clear search" })
+
+map("n", "<leader>ff", "<cmd>Telescope find_files<CR>",  { desc = "Telescope: Find files" })
+map("n", "<leader>fg", "<cmd>Telescope live_grep<CR>",   { desc = "Telescope: Find text" })
+map("n", "<leader>fb", "<cmd>Telescope buffers<CR>",     { desc = "Telescope: Find buffers" })
+map("n", "<leader>fo", "<cmd>Telescope oldfiles<CR>",    { desc = "Telescope: Find old files" })
+```
+
+## Clipboard
+
+| Key     | Mode   | Description                    |
+| ------- | ------ | ------------------------------ |
+| `<C-c>` | normal | Copy the entire file to the `+` register (system clipboard) |
+
+```lua
+map("n", "<C-c>", "<cmd>%y+<CR>", { desc = "File: Copy" })
+```
+
+<Tip>
+  To sync the system clipboard automatically for all yank/delete operations, uncomment `sabunv.util.clipboard.sync(true)` in `lua/user/cfg.lua`, or add `vim.o.clipboard = "unnamedplus"` in `lua/user/opts.lua`.
+</Tip>
+
+## Editor
+
+### Undo / redo
+
+| Key     | Mode   | Description                  |
+| ------- | ------ | ---------------------------- |
+| `u`     | normal | Undo (built-in Vim default)  |
+| `<C-r>` | normal | Redo (built-in Vim default)  |
+| `U`     | normal | Redo (additional binding)    |
+
+```lua
+map("n", "U", "<C-r>", { desc = "Redo" })
+```
+
+### Adding blank lines
+
+| Key | Mode   | Description                          |
+| --- | ------ | ------------------------------------ |
+| `ñ` | normal | Append a blank line below the cursor |
+| `Ñ` | normal | Append a blank line above the cursor |
+
+```lua
+map("n", "ñ", ':call append(line("."), "")<CR>==')
+map("n", "Ñ", ':call append(line(".") - 1, "")<CR>==')
+```
+
+<Note>
+  These bindings use the Spanish characters `ñ` and `Ñ`. If your keyboard layout does not produce these characters easily, you can remap them to any unused key in `lua/user/cfg.lua`.
+</Note>
+
+### Insert mode helpers
+
+| Key       | Mode   | Description                                      |
+| --------- | ------ | ------------------------------------------------ |
+| `<S-Tab>` | insert | Insert a real tab character (`\t`) and notify    |
+
+## Windows and view
+
+### Focus movement
+
+Move focus between split windows without reaching for the mouse.
+
+| Key     | Mode   | Description             |
+| ------- | ------ | ----------------------- |
+| `<C-h>` | normal | Move focus to the left  |
+| `<C-l>` | normal | Move focus to the right |
+| `<C-k>` | normal | Move focus upward       |
+| `<C-j>` | normal | Move focus downward     |
+
+```lua
+map("n", "<C-h>", "<C-w>h", { desc = "Move focus: to the left" })
+map("n", "<C-l>", "<C-w>l", { desc = "Move focus: to the right" })
+map("n", "<C-k>", "<C-w>k", { desc = "Move focus: to upper" })
+map("n", "<C-j>", "<C-w>j", { desc = "Move focus: to lower" })
+```
+
+### Horizontal scroll
+
+Useful when `wrap` is off and lines extend past the window edge. These bindings work in both normal and insert mode.
+
+| Key     | Mode           | Description              |
+| ------- | -------------- | ------------------------ |
+| `<A-h>` | normal, insert | Scroll left 10 columns   |
+| `<A-l>` | normal, insert | Scroll right 10 columns  |
+| `<A-H>` | normal, insert | Scroll left 1 column     |
+| `<A-L>` | normal, insert | Scroll right 1 column    |
+
+```lua
+-- Normal mode
+map("n", "<A-h>", "10zh",  { desc = "View: scroll left fast" })
+map("n", "<A-l>", "10zl",  { desc = "View: scroll right fast" })
+map("n", "<A-H>", "zh",    { desc = "View: scroll left" })
+map("n", "<A-L>", "zl",    { desc = "View: scroll right" })
+
+-- Insert mode
+map("i", "<A-h>", "<C-o>10zh", { desc = "View: scroll left fast" })
+map("i", "<A-l>", "<C-o>10zl", { desc = "View: scroll right fast" })
+map("i", "<A-H>", "<C-o>zh",   { desc = "View: scroll left" })
+map("i", "<A-L>", "<C-o>zl",   { desc = "View: scroll right" })
+```
+
+<Tip>
+  Neovim also provides `zH` and `zL` built-in for half-screen horizontal scrolling.
+</Tip>
+
+## Terminal
+
+| Key     | Mode            | Description                              |
+| ------- | --------------- | ---------------------------------------- |
+| `<C-x>` | terminal        | Exit terminal mode (back to normal mode) |
+| `<A-v>` | normal          | Open a new vertical split terminal       |
+| `<A-b>` | normal          | Open a new horizontal split terminal     |
+| `<A-i>` | normal, terminal | Toggle the floating terminal            |
+
+```lua
+map("t", "<C-x>", "<C-\\><C-N>", { desc = "Mode: Exit terminal mode" })
+map("n", "<A-v>", sabunv.terminal.open_vertical_split,   { desc = "Terminal: Vertical split" })
+map("n", "<A-b>", sabunv.terminal.open_horizontal_split, { desc = "Terminal: Horizontal split" })
+
+map({ "n", "t" }, "<A-i>", sabunv.terminal.toggle_float, {
+  desc = "Terminal: Toggle floating terminal",
+})
+```
+
+## LSP
+
+| Key        | Mode   | Description                                      |
+| ---------- | ------ | ------------------------------------------------ |
+| `gr`       | normal | Show LSP references for the symbol under cursor  |
+| `<C-A-r>`  | normal | Rename the symbol under cursor (LSP rename)      |
+
+```lua
+map("n", "gr",      vim.lsp.buf.references, { desc = "LSP references" })
+map("n", "<C-A-r>", vim.lsp.buf.rename,     { desc = "LSP rename" })
+```
+
+## Git
+
+| Key          | Mode   | Description               |
+| ------------ | ------ | ------------------------- |
+| `<leader>gC` | normal | Browse Git commits in Telescope |
+
+```lua
+map("n", "<leader>gC", "<cmd>Telescope git_commits<CR>", { desc = "Git commits" })
+```
+
+## Theme
+
+| Key     | Mode   | Description                                 |
+| ------- | ------ | ------------------------------------------- |
+| `<A-t>` | normal | Toggle Moonfly style (solid ↔ transparent)  |
+
+This keymap is registered by `sabunv.moonfly.core_setup()` and calls `sabunv.moonfly.toggle_style()` internally:
+
+```lua
+map("n", "<A-t>", function()
+  sabunv.moonfly.toggle_style()
+end, { desc = "Moonfly: Toggle style" })
+```
+
+See [Customize the Moonfly theme](/configuration/theme) for full details on the theme system.
+
+## Session and restart
+
+| Key     | Mode   | Description                                          |
+| ------- | ------ | ---------------------------------------------------- |
+| `<A-r>` | normal | Restart Neovim, preserving the session and bufferline order |
+
+The `:Re` command does the same thing from the command line:
+
+```vim
+:Re
+```
+
+Before restarting, saburou-nvim saves all modified buffers, closes nvim-tree and Aerial panels, saves a session file, and persists the current bufferline tab order. On the next launch, the session is restored automatically including nvim-tree and bufferline state.
+
+## Context menu (right-click)
+
+Right-clicking in normal mode opens a context menu powered by the `volt` menu plugin. The menu shown depends on the current buffer's filetype:
+
+- **NvimTree buffers** — opens the `"nvimtree"` menu
+- **All other buffers** — opens the `"default"` menu
+
+```lua
+map("n", "<RightMouse>", function()
+  vim.cmd.exec '"normal! \\<RightMouse>"'
+
+  local mouse = vim.fn.getmousepos()
+  if mouse.line == 0 or mouse.column == 0 then return end
+
+  local options = vim.bo.ft == "NvimTree" and "nvimtree" or "default"
+  require("menu").open(options, { mouse = true })
+end, { desc = "Menu: Open context menu" })
+```
+
+On the first time the menu is opened, the Moonfly theme highlights are re-applied to ensure the menu renders correctly.
+
+## How to customize
+
+To add, change, or remove a keymap, edit `lua/user/cfg.lua`:
+
+<Steps>
+  <Step title="Open the keymaps file">
+    ```bash
+    nvim lua/user/cfg.lua
+    ```
+  </Step>
+  <Step title="Add or modify a mapping">
+    Use `vim.keymap.set`. The first argument is the mode (`"n"`, `"i"`, `"t"`, or a list), the second is the key, and the third is the action:
+
+    ```lua
+    local map = vim.keymap.set
+
+    map("n", "<leader>w", "<cmd>w<CR>", { desc = "Save file" })
+    ```
+  </Step>
+  <Step title="Reload or restart">
+    Source the file with `:luafile %` or restart Neovim.
+  </Step>
+</Steps>
+
+<Warning>
+  Some terminal emulators cannot distinguish between certain key combinations (for example `<C-left>` vs `<C-h>`). If a keymap does not work, check whether your terminal is sending the expected keycode.
+</Warning>

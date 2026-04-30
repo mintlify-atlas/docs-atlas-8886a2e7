@@ -1,0 +1,86 @@
+{
+  "projectType": "general",
+  "projectName": "saburou-nvim",
+  "projectDescription": "A ready-to-use Neovim configuration written entirely in Lua, featuring LSP, AI integrations, Git tooling, Treesitter, autocompletion, and a custom Moonfly theme.",
+  "theme": "palm",
+  "primaryColor": "#0577cc",
+  "lightColor": "#044c9c",
+  "darkColor": "#5ea439",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "first-launch"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/options",
+              "configuration/keymaps",
+              "configuration/theme"
+            ]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/lsp",
+              "features/ai-integrations",
+              "features/git",
+              "features/terminal",
+              "features/search-navigation",
+              "features/markdown"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/isolated-install",
+              "guides/clipboard-registers",
+              "guides/plugins"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "LSP out of the box via nvim-lspconfig and mason.nvim (Lua, Python, C/C++, Rust, Go, TypeScript, Bash, and more)",
+    "Autocompletion with nvim-cmp, LuaSnip, and friendly-snippets",
+    "Moonfly theme with solid/transparent toggle and deep plugin integrations",
+    "AI integrations: Claude Code, GitHub Copilot, and Codex",
+    "Git tooling: gitsigns, git-conflict, and git-blame",
+    "Treesitter syntax highlighting and code parsing",
+    "Integrated terminals: horizontal split, vertical split, and floating",
+    "Telescope fuzzy finder for files, text, and buffers",
+    "Persistent sessions across restarts",
+    "Live Markdown rendering with render-markdown.nvim",
+    "Lazy loading via lazy.nvim for fast startup",
+    "NVIM_APPNAME support for isolated configurations"
+  ],
+  "publicApiSurface": [
+    "sabunv.moonfly.apply(opts)",
+    "sabunv.moonfly.toggle_style()",
+    "sabunv.moonfly.set_style(style)",
+    "sabunv.terminal.open_horizontal_split()",
+    "sabunv.terminal.open_vertical_split()",
+    "sabunv.terminal.toggle_float()",
+    "sabunv.edt.mappings.setup()",
+    "sabunv.restart.setup()",
+    "sabunv.util.clipboard.sync(enabled)",
+    "hzsr.lzy.setup()",
+    "hzsr.lzy.plugin_available(name)",
+    "hzsr.lzy.plugin_ready(name)",
+    "user.setup()",
+    ":Lazy sync",
+    ":MasonInstallAll",
+    ":TSInstallAll",
+    ":Luarc [NVIM_APPNAME]"
+  ]
+}

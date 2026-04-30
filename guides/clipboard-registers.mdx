@@ -1,0 +1,110 @@
+---
+title: "How saburou-nvim handles clipboard and Vim registers"
+description: "Learn saburou-nvim's clipboard philosophy — no d/c/x/s overrides, optional system sync, and practical register usage patterns for precise text management."
+---
+
+saburou-nvim deliberately avoids redefining operators like `d`, `c`, `x`, or `s`. This preserves Vim's native register behavior: deletions go to the unnamed register `"` and yanks go to `"0`, without polluting the clipboard unexpectedly. When you want the system clipboard, you use it explicitly via the `"+` register.
+
+## Optionally sync the clipboard
+
+If you prefer that all yanks and pastes automatically use the system clipboard, you have two options.
+
+**Option 1** — uncomment in `lua/user/cfg.lua`:
+
+```lua lua/user/cfg.lua
+-- sabunv.util.clipboard.sync(true)
+```
+
+**Option 2** — set the option directly in `lua/user/opts.lua`:
+
+```lua lua/user/opts.lua
+vim.o.clipboard = "unnamedplus"
+```
+
+<Tip>
+  If you only occasionally need the system clipboard, using explicit register access (shown below) is cleaner than enabling full sync — it keeps Vim's undo/redo and paste behavior predictable.
+</Tip>
+
+## Copy the entire file
+
+```vim
+<C-c>
+```
+
+This runs `:%y+`, copying the entire buffer contents to the system clipboard (`+` register).
+
+## Register reference
+
+| Register | Contents |
+|---|---|
+| `"` | Unnamed register — receives all `d`, `c`, `y`, `s`, `x` operations |
+| `"0` | Last explicit yank (not overwritten by deletions) |
+| `"+` | System clipboard |
+| `"_` | Black hole register — discards text completely |
+| `"a`–`"z` | Named registers — manually controlled |
+
+## Common operations
+
+### Delete without touching the clipboard
+
+```vim
+"_dd
+```
+
+Uses the black hole register `"_` so the deleted text never enters any register.
+
+### Recover the last yank
+
+After a deletion overwrites `"`, use `"0` to paste the last yanked text:
+
+```vim
+"0p
+```
+
+From insert mode:
+
+```vim
+<C-r>0
+```
+
+### Paste from the system clipboard
+
+```vim
+"+p
+```
+
+### Copy a register to the system clipboard
+
+Copy the unnamed register:
+
+```vim
+:let @+ = @"
+```
+
+Copy the last yank:
+
+```vim
+:let @+ = @0
+```
+
+Copy a named register:
+
+```vim
+:let @+ = @a
+```
+
+### Save text in a named register
+
+Yank a selection into register `a`:
+
+```vim
+"ay
+```
+
+Paste it back later:
+
+```vim
+"ap
+```
+
+Named registers `"a` through `"z` persist for the entire Neovim session and are not overwritten by ordinary yanks or deletions.

@@ -1,0 +1,249 @@
+---
+title: "LSP, autocompletion, Treesitter, and debugging"
+description: "saburou-nvim's LSP stack covers 13 language servers via mason.nvim, nvim-cmp autocompletion, LuaSnip snippets, conform.nvim formatting, and nvim-dap debugging."
+---
+
+saburou-nvim ships a fully integrated language-server stack built on top of Neovim's native LSP client. Language servers are installed and managed through Mason, completions are powered by nvim-cmp with LuaSnip snippets, syntax trees come from Treesitter, code is formatted with conform.nvim, and debugging is handled by nvim-dap with a UI layer via nvim-dap-ui. Everything is wired together so that opening a supported filetype is enough to get diagnostics, completions, formatting, and go-to-definition working out of the box.
+
+## LSP stack overview
+
+The LSP layer (`lzy/l_lspconfig.lua`) wraps Neovim's built-in `vim.lsp` APIs. It keeps its own server registry, computes shared capabilities once, and wires `on_attach` / `on_init` callbacks for every client that attaches. Mason (`lzy/l_mason.lua`) handles the installation of server binaries independently of the LSP layer, so the two concerns stay separate.
+
+<CardGroup cols={2}>
+  <Card title="nvim-lspconfig" icon="server">
+    Configures each language server and enables it via `vim.lsp.enable()`. Shared capabilities, `on_init`, and `on_attach` are applied to every server automatically.
+  </Card>
+  <Card title="mason.nvim" icon="wrench">
+    Installs server binaries, formatters, linters, and DAP adapters into `~/.local/share/nvim/mason`. Run `:MasonInstallAll` after first launch to install everything at once.
+  </Card>
+</CardGroup>
+
+## Preconfigured language servers
+
+The following servers are enabled by default. The list lives in `M.servers` inside `l_lspconfig.lua`:
+
+| Server | Language |
+|---|---|
+| `lua_ls` | Lua |
+| `basedpyright` | Python (type checking) |
+| `ruff` | Python (linting / formatting) |
+| `clangd` | C / C++ |
+| `rust_analyzer` | Rust |
+| `gopls` | Go |
+| `vtsls` | TypeScript / JavaScript |
+| `html` | HTML |
+| `cssls` | CSS |
+| `bashls` | Bash / Shell |
+| `neocmake` | CMake |
+| `marksman` | Markdown |
+| `elixirls` | Elixir |
+
+`ansiblels` is included in the config but commented out. `deno` is explicitly disabled via `M.disable`.
+
+<Steps>
+  <Step title="Install plugins">
+    On first launch, `lazy.nvim` installs all plugins automatically.
+  </Step>
+  <Step title="Install LSP servers and tools">
+    Run `:MasonInstallAll` inside Neovim. This triggers `hzsr.mason.install_all()` which installs every server, formatter, and DAP adapter configured for the project.
+
+    ```vim
+    :MasonInstallAll
+    ```
+  </Step>
+  <Step title="Install Treesitter parsers">
+    Run `:TSInstallAll` to install all configured Treesitter parsers.
+
+    ```vim
+    :TSInstallAll
+    ```
+  </Step>
+</Steps>
+
+## Autocompletion with nvim-cmp
+
+`lzy/l_cmp.lua` configures nvim-cmp with the following completion sources, in priority order:
+
+```lua
+sources = {
+  { name = "markdown_callouts" },
+  { name = "nvim_lsp" },
+  { name = "luasnip" },
+  { name = "buffer" },
+  { name = "nvim_lua" },
+  { name = "async_path" },
+},
+```
+
+| Source | What it provides |
+|---|---|
+| `nvim_lsp` | Completions from attached language servers |
+| `luasnip` | Snippet expansions |
+| `buffer` | Words from open buffers |
+| `nvim_lua` | Neovim Lua API (`vim.*`) |
+| `async_path` | Filesystem path completions |
+| `markdown_callouts` | Custom callout block completions in Markdown files |
+
+### Completion keymaps
+
+| Key | Action |
+|---|---|
+| `<C-n>` | Select next item |
+| `<C-p>` | Select previous item |
+| `<C-Space>` | Open completion manually |
+| `<CR>` | Confirm selection (only if explicitly selected) |
+| `<C-f>` | Scroll docs up |
+| `<C-g>` | Scroll docs down |
+| `<C-x>` | Close completion menu |
+
+<Note>
+  `<Tab>` and `<S-Tab>` are used exclusively for navigating LuaSnip snippet placeholders, not for cycling through completion items. Use `<C-n>` / `<C-p>` to navigate the completion menu.
+</Note>
+
+## LuaSnip snippets
+
+`lzy/l_luasnip.lua` configures LuaSnip with history enabled and loads snippets from three sources:
+
+```lua
+M.opts = { history = true, updateevents = "TextChanged,TextChangedI" }
+```
+
+- **VSCode format** — loaded via `luasnip.loaders.from_vscode` (includes `friendly-snippets`)
+- **Snipmate format** — loaded via `luasnip.loaders.from_snipmate`
+- **Lua format** — loaded via `luasnip.loaders.from_lua`
+
+Custom snippet paths can be set via `vim.g.vscode_snippets_path`, `vim.g.snipmate_snippets_path`, and `vim.g.lua_snippets_path`.
+
+## Treesitter
+
+`lzy/l_treesitter.lua` manages Treesitter parsers and syntax highlighting. Parsers are installed on demand with `:TSInstallAll` and highlighting is activated per-buffer on `FileType` events.
+
+Configured languages include: `bash`, `c`, `cmake`, `cpp`, `css`, `elixir`, `heex`, `fish`, `go`, `gomod`, `gosum`, `gotmpl`, `gowork`, `html`, `htmldjango`, `javascript`, `json`, `json5`, `lua`, `luadoc`, `make`, `markdown`, `markdown_inline`, `printf`, `python`, `rust`, `toml`, `vim`, `vimdoc`, `yaml`.
+
+```lua
+-- Install all configured parsers
+vim.api.nvim_create_user_command("TSInstallAll", function()
+  require("nvim-treesitter").install(M.languages)
+end, {})
+```
+
+## Formatting with conform.nvim
+
+`lzy/l_conform.lua` configures conform.nvim for per-filetype formatting. Auto-format on save is intentionally disabled; formatting is manual.
+
+| Keymap | Action |
+|---|---|
+| `<leader>fm` | Format current file or selection |
+| `<A-f>` | Format current file |
+
+Selected formatter assignments:
+
+| Filetype | Formatter |
+|---|---|
+| `lua` | `stylua` |
+| `python` | `ruff_format` |
+| `rust` | `rustfmt` |
+| `go` | `gofmt` |
+| `javascript` / `typescript` | `prettier` |
+| `c` / `cpp` | `clang_format` |
+| `bash` | `shfmt` |
+| `css` / `html` / `markdown` | `prettier` |
+| `elixir` / `heex` | `mix` |
+| `yaml` | `yamlfmt` |
+| `json` | `biome` |
+
+<Tip>
+  The line length used by all formatters is set to 120 characters in `l_conform.lua`. Tab width is 2 spaces.
+</Tip>
+
+## Debugging with nvim-dap
+
+`lzy/l_dap-ui.lua` wires nvim-dap-ui to open automatically when a debug session starts and close when it ends.
+
+```lua
+dap.listeners.after.event_initialized["dapui_config"] = function()
+  dapui.open()
+end
+dap.listeners.before.event_terminated["dapui_config"] = function()
+  dapui.close()
+end
+dap.listeners.before.event_exited["dapui_config"] = function()
+  dapui.close()
+end
+```
+
+### DAP keymaps
+
+| Keymap | Action |
+|---|---|
+| `<leader>ad` | Run last debug session |
+| `<leader>ab` | Toggle breakpoint |
+| `<leader>ar` | Continue / start debug session |
+
+DAP adapters are managed through mason-nvim-dap (`lzy/l_mason-dap.lua`). The `ensure_installed` list is empty by default; add adapter names there to auto-install them.
+
+## LSP diagnostics
+
+Diagnostics are displayed using `lsp-lines.nvim` (`lzy/l_lsp-lines.lua`), which lets you toggle between two display modes:
+
+- **`virtual_lines`** — diagnostics rendered as full virtual lines below the offending line
+- **`virtual_text`** — classic inline diagnostic text at the end of the line
+
+The two modes are mutually exclusive. Only one is active at a time.
+
+```lua
+-- Toggle between virtual_lines and virtual_text
+vim.diagnostic.config {
+  virtual_lines = virtual_lines_enabled,
+  virtual_text = not virtual_lines_enabled,
+}
+```
+
+### Diagnostics keymaps
+
+| Keymap | Action |
+|---|---|
+| `<leader>lv` | Toggle `virtual_lines` / `virtual_text` mode |
+| `<leader>ld` | Open line diagnostics in a floating window |
+| `<leader>ll` | Send buffer diagnostics to the location list |
+| `<leader>lu` | Toggle `update_in_insert` |
+
+## LSP keymaps reference
+
+### Global keymaps (always active)
+
+| Keymap | Action |
+|---|---|
+| `<leader>li` | Run `:LspInfo` (`:checkhealth vim.lsp`) |
+| `<leader>lr` | Restart LSP servers for current buffer |
+| `<leader>lR` | Force-restart LSP servers |
+| `<leader>lL` | Open LSP log file in a new tab |
+| `gr` | Show LSP references |
+| `<C-A-r>` | Rename symbol under cursor |
+
+### Buffer-local keymaps (active when an LSP client attaches)
+
+| Keymap | Action |
+|---|---|
+| `gd` | Go to definition |
+| `gD` | Go to declaration |
+| `<leader>lt` | Go to type definition |
+| `<leader>ld` | Open line diagnostics float |
+| `<leader>ll` | Open diagnostics in location list |
+| `<leader>lu` | Toggle `update_in_insert` |
+| `<leader>lv` | Toggle `virtual_lines` display |
+
+### LSP commands
+
+| Command | Description |
+|---|---|
+| `:LspInfo` | Show LSP health information |
+| `:LspLog` | Open the LSP log file |
+| `:LspStart [server]` | Enable managed server(s) |
+| `:LspStop [server]` | Stop server(s) for the current buffer |
+| `:LspRestart [server]` | Restart server(s) |
+| `:Luarc [NVIM_APPNAME]` | Generate a `.luarc.json` buffer for `lua_ls` configuration |
+
+<Tip>
+  Run `:Luarc nvim12` (replacing `nvim12` with your `NVIM_APPNAME`) to generate a `.luarc.json` that configures `lua_ls` with the correct runtime paths and globals for this Neovim configuration. Save it to your config root to get accurate Lua diagnostics.
+</Tip>

@@ -1,0 +1,162 @@
+---
+title: "How plugins are managed with lazy.nvim in saburou-nvim"
+description: "saburou-nvim declares all plugins in lzy/plg.lua and loads them lazily by event, command, or keymap. Learn the full plugin list and how to add your own."
+---
+
+saburou-nvim uses [lazy.nvim](https://github.com/folke/lazy.nvim) as its plugin manager. All plugins are declared in `lua/lzy/plg.lua`, each with its own configuration file under `lua/lzy/`. Plugins load lazily by default — triggered by events, commands, or keymaps — so startup time stays fast.
+
+## Plugin list by category
+
+### Core
+
+| Plugin | Purpose |
+|---|---|
+| `nvim-lua/plenary.nvim` | Standard library for Lua in Neovim |
+| `folke/snacks.nvim` | Dashboard, indent guides, smooth scroll, big-file handling, scope highlights |
+| `mjacobs/mru-nav.nvim` | Most-recently-used file and buffer navigation |
+| `mason-org/mason.nvim` | Installer for LSP servers, formatters, linters, and DAP adapters |
+| `nvim-telescope/telescope.nvim` | Fuzzy finder for files, text, buffers, and more |
+
+### Code
+
+| Plugin | Purpose |
+|---|---|
+| `nvim-treesitter/nvim-treesitter` | Syntax highlighting and code parsing |
+| `neovim/nvim-lspconfig` | LSP client configuration |
+| `stevearc/conform.nvim` | Code formatting |
+| `maan2003/lsp_lines.nvim` | Display LSP diagnostics as virtual lines |
+| `natecraddock/workspaces.nvim` | Workspace management with Telescope integration |
+| `folke/todo-comments.nvim` | Highlight and navigate TODO/FIXME/NOTE keywords |
+| `rcarriga/nvim-dap-ui` | Debug adapter UI |
+| `jay-babu/mason-nvim-dap.nvim` | Install DAP adapters via Mason |
+| `lewis6991/gitsigns.nvim` | Git diff markers in the sign column |
+| `akinsho/git-conflict.nvim` | Merge conflict resolution |
+| `f-person/git-blame.nvim` | Inline Git blame annotations |
+| `MeanderingProgrammer/render-markdown.nvim` | Live Markdown rendering in buffer |
+
+### AI
+
+| Plugin | Purpose |
+|---|---|
+| `zbirenbaum/copilot.lua` | GitHub Copilot inline completions |
+| `kkrampis/codex.nvim` | OpenAI Codex code generation |
+| `greggh/claude-code.nvim` | Claude Code agentic AI assistant |
+
+### UI
+
+| Plugin | Purpose |
+|---|---|
+| `nvzone/volt` + `nvzone/menu` | Context menu (right-click) |
+| `nvzone/minty` | Color picker (`:Huefy`, `:Shades`) |
+| `bkad/camelcasemotion` | Navigate camelCase and snake_case words |
+| `hrsh7th/nvim-cmp` | Autocompletion engine |
+| `L3MON4D3/LuaSnip` | Snippet engine |
+| `windwp/nvim-autopairs` | Auto-close brackets and quotes |
+| `folke/which-key.nvim` | Keymap hints popup |
+| `nvim-tree/nvim-tree.lua` | File explorer |
+| `stevearc/aerial.nvim` | Symbol tree (outline) |
+| `nvim-lualine/lualine.nvim` | Status line |
+| `luukvbaal/statuscol.nvim` | Custom status column |
+| `akinsho/bufferline.nvim` | Buffer tabs |
+
+### Theme
+
+| Plugin | Purpose |
+|---|---|
+| `bluz71/vim-moonfly-colors` | Moonfly dark color scheme |
+
+## Lazy loading strategy
+
+Plugins load only when needed. The loading trigger is declared in each plugin spec:
+
+| Trigger type | Example | Effect |
+|---|---|---|
+| `event = "BufReadPre"` | gitsigns, treesitter | Loads when opening a file |
+| `event = "VeryLazy"` | conform, workspaces | Loads after startup |
+| `event = "InsertEnter"` | nvim-cmp | Loads on entering insert mode |
+| `cmd = "Telescope"` | telescope | Loads when running the command |
+| `keys = { ... }` | copilot, codex | Loads on first keypress |
+| `lazy = false` | lspconfig, lualine | Loads immediately at startup |
+
+## Managing plugins
+
+**Open the lazy.nvim UI:**
+
+```vim
+:Lazy
+```
+
+**Install / sync all plugins:**
+
+```vim
+:Lazy sync
+```
+
+**Update plugins:**
+
+```vim
+:Lazy update
+```
+
+**Remove unused plugins:**
+
+```vim
+:Lazy clean
+```
+
+## Utility functions
+
+`hzsr.lzy` exposes helpers you can use in your own config files:
+
+```lua
+-- Check if a plugin spec is registered
+hzsr.lzy.spec_available("telescope.nvim")  -- boolean
+
+-- Check if a plugin module can be required
+hzsr.lzy.plugin_available("telescope")  -- boolean
+
+-- Check if a plugin has been loaded
+hzsr.lzy.plugin_ready("telescope")  -- boolean
+```
+
+## Adding a new plugin
+
+<Steps>
+  <Step title="Create a config file">
+    Add a new file under `lua/lzy/`, following the naming convention `l_pluginname.lua`:
+
+    ```lua lua/lzy/l_myplugin.lua
+    local M = {}
+
+    function M.setup()
+      require("myplugin").setup({
+        -- your options
+      })
+    end
+
+    return M
+    ```
+  </Step>
+  <Step title="Register the plugin spec in plg.lua">
+    Open `lua/lzy/plg.lua` and add your plugin entry:
+
+    ```lua lua/lzy/plg.lua
+    {
+      "author/myplugin",
+      event = "VeryLazy",
+      config = function()
+        require("lzy.l_myplugin").setup()
+      end,
+    },
+    ```
+  </Step>
+  <Step title="Sync lazy.nvim">
+    ```vim
+    :Lazy sync
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  Keep each plugin's configuration in its own `lua/lzy/l_*.lua` file. This keeps `plg.lua` readable and makes it easy to disable a plugin by commenting out its entry.
+</Tip>
